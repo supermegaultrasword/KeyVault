@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#101810">
+<title>KeyVault — Portable Password Manager</title>
+<style>
+:root{color-scheme:dark;--bg:#0b100c;--panel:#121b14;--panel2:#18251b;--line:#2b3b2e;--text:#edf5ee;--muted:#9caf9f;--green:#8ce09a;--lime:#d4ec75;--danger:#ff8585;--shadow:0 18px 50px #0006}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 15% -10%,#203c25 0,transparent 40%),var(--bg);color:var(--text);font:15px/1.5 system-ui,-apple-system,Segoe UI,sans-serif;min-height:100vh}
+button,input,textarea,select{font:inherit}button{cursor:pointer;border:1px solid var(--line);border-radius:10px;padding:10px 14px;background:var(--panel2);color:var(--text)}button:hover{border-color:var(--green)}button:disabled{opacity:.5;cursor:not-allowed}.primary{background:linear-gradient(135deg,#a4e7a2,#d7ed82);color:#102012;border:0;font-weight:750}.danger{color:var(--danger)}.quiet{background:transparent}.wrap{max-width:1080px;margin:auto;padding:24px}.top{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-bottom:26px}.brand{display:flex;align-items:center;gap:12px}.logo{width:46px;height:46px;border-radius:14px;background:#1c3822;display:grid;place-items:center;color:var(--green);font-size:25px}.brand h1{font-size:22px;margin:0;letter-spacing:.3px}.brand small{color:var(--muted)}.tag{font-size:12px;color:var(--green);border:1px solid #456b49;padding:4px 9px;border-radius:99px}
+.card{background:linear-gradient(145deg,#142017,#101711);border:1px solid var(--line);border-radius:18px;padding:22px;box-shadow:var(--shadow)}.center{max-width:520px;margin:8vh auto}.center h2{font-size:25px;margin:0 0 6px}.muted{color:var(--muted)}.field{display:grid;gap:6px;margin:14px 0}.field label{font-size:13px;color:#bfd0c1}.field input,.field textarea,.field select,.search{width:100%;background:#0b120d;border:1px solid var(--line);border-radius:10px;padding:12px;color:var(--text);outline:none}.field input:focus,.field textarea:focus,.search:focus{border-color:var(--green)}.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.row>*{flex:1}.hint{font-size:12px;color:var(--muted)}.notice{padding:12px 14px;border:1px solid #405b43;border-radius:12px;background:#17251a;color:#cde9ce;font-size:13px;margin:15px 0}.error{color:var(--danger);font-size:13px;min-height:20px}.hidden{display:none!important}
+.appgrid{display:grid;grid-template-columns:260px 1fr;gap:18px}.sidebar{align-self:start}.stat{padding:14px;background:#101811;border:1px solid var(--line);border-radius:12px;margin:12px 0}.stat strong{display:block;font-size:22px;color:var(--green)}.nav{display:grid;gap:8px;margin-top:16px}.nav button{text-align:left}.nav button.active{border-color:var(--green);background:#1a2a1d}.mainhead{display:flex;justify-content:space-between;gap:12px;align-items:center;margin-bottom:16px}.mainhead h2{margin:0;font-size:22px}.search{max-width:280px}.entry{display:flex;align-items:center;gap:12px;padding:14px;border:1px solid var(--line);border-radius:13px;background:#101811;margin:9px 0}.entryicon{width:40px;height:40px;border-radius:12px;background:#213526;display:grid;place-items:center;color:var(--green);font-weight:800}.entrybody{flex:1;min-width:0}.entrybody strong,.entrybody small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.entrybody small{color:var(--muted)}.actions{display:flex;gap:6px}.actions button{padding:8px 10px}.empty{text-align:center;padding:45px 16px;color:var(--muted)}.modalback{position:fixed;inset:0;background:#000a;display:grid;place-items:center;padding:18px;z-index:5}.modal{width:min(560px,100%);max-height:90vh;overflow:auto;background:#121b14;border:1px solid var(--line);border-radius:18px;padding:22px;box-shadow:var(--shadow)}.modal h3{margin-top:0}.foot{margin-top:25px;text-align:center;color:var(--muted);font-size:12px}
+@media(max-width:760px){.wrap{padding:15px}.appgrid{grid-template-columns:1fr}.sidebar{display:grid;grid-template-columns:1fr 1fr;gap:10px}.sidebar .nav{grid-column:1/-1;display:flex;flex-wrap:wrap;margin:0}.sidebar .stat{margin:0}.top{align-items:flex-start}.mainhead{align-items:flex-start;flex-direction:column}.search{max-width:none;width:100%}.entry{flex-wrap:wrap}.actions{width:100%;justify-content:flex-end}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header class="top"><div class="brand"><div class="logo">⬡</div><div><h1>KeyVault</h1><small>Portable. Private. Encrypted.</small></div></div><span class="tag">LOCAL-FIRST · OPEN SOURCE</span></header>
+<main id="lockScreen" class="card center">
+<h2 id="lockTitle">Create your vault</h2><p class="muted" id="lockDesc">Your passwords are encrypted on this device. KeyVault cannot recover a forgotten master password.</p>
+<div class="field"><label for="master">Master password</label><input id="master" type="password" autocomplete="current-password" placeholder="Use a long, unique passphrase"></div>
+<div class="field hidden" id="confirmWrap"><label for="confirm">Confirm master password</label><input id="confirm" type="password" autocomplete="new-password" placeholder="Enter it again"></div>
+<div class="row"><button class="primary" id="unlockBtn">Create encrypted vault</button><button id="loadBtn" class="quiet">Open existing .kv file</button></div>
+<input id="fileInput" type="file" accept=".kv,application/json" class="hidden">
+<div id="lockError" class="error" role="alert"></div>
+<div class="notice">🔒 Encryption happens in your browser using Web Crypto (AES-256-GCM + PBKDF2). Your master password is never saved.</div>
+<p class="hint">For security, use a modern browser and keep a separate backup of your encrypted .kv file.</p>
+</main>
+<section id="appScreen" class="hidden">
+<div class="appgrid">
+<aside class="card sidebar">
+<div><span class="muted">VAULT STATUS</span><div class="stat"><strong id="count">0</strong><span class="muted">saved accounts</span></div><div class="stat"><strong> AES-256 </strong><span class="muted">encrypted vault</span></div></div>
+<div class="nav"><button class="active" data-view="accounts">▤ &nbsp; Accounts</button><button data-view="generator">✳ &nbsp; Password generator</button><button data-view="security">⚙ &nbsp; Vault & security</button></div>
+</aside>
+<div class="card">
+<div id="accountsView">
+<div class="mainhead"><h2>Your accounts</h2><button class="primary" id="addBtn">＋ Add account</button></div>
+<input class="search" id="search" placeholder="Search service, username, email…">
+<div id="entries"></div>
+</div>
+<div id="generatorView" class="hidden">
+<div class="mainhead"><h2>Password generator</h2></div>
+<p class="muted">Generate a random password locally. It is not saved unless you add it to an account.</p>
+<div class="field"><label for="length">Length: <strong id="lengthVal">24</strong></label><input id="length" type="range" min="12" max="64" value="24"></div>
+<div class="row"><label><input type="checkbox" id="upper" checked> Uppercase</label><label><input type="checkbox" id="lower" checked> Lowercase</label><label><input type="checkbox" id="numbers" checked> Numbers</label><label><input type="checkbox" id="symbols" checked> Symbols</label></div>
+<div class="field"><label for="generated">Generated password</label><input id="generated" readonly></div><div class="row"><button class="primary" id="generateBtn">Generate</button><button id="copyGenerated">Copy password</button></div>
+</div>
+<div id="securityView" class="hidden">
+<div class="mainhead"><h2>Vault & security</h2></div>
+<div class="notice">The vault file is encrypted before it leaves this page. Do not upload your personal .kv file to GitHub, email, or a shared drive.</div>
+<div class="field"><label>Encrypted vault file</label><p class="muted">Save a fresh encrypted backup after changes. Keep more than one backup in a safe place.</p><button class="primary" id="saveBtn">↓ Download encrypted vault (.kv)</button></div>
+<div class="field"><label>Open another encrypted vault</label><button id="switchVault">Choose .kv file</button></div>
+<div class="field"><label>Automatic lock</label><select id="timeout"><option value="1">1 minute</option><option value="5" selected>5 minutes</option><option value="10">10 minutes</option><option value="15">15 minutes</option></select><span class="hint">Locks the app after inactivity. Locking clears decrypted data from the page.</span></div>
+<div class="field"><button class="danger" id="lockBtn">Lock vault now</button></div>
+</div>
+</div></div>
+</section>
+<footer class="foot">KeyVault · Free and open source · Your vault stays under your control</footer>
+</div>
+<div id="modalBack" class="modalback hidden"><div class="modal"><h3 id="modalTitle">Add account</h3><form id="entryForm">
+<div class="field"><label for="service">Service / website *</label><input id="service" required maxlength="120" autocomplete="off"></div>
+<div class="field"><label for="username">Username</label><input id="username" maxlength="200" autocomplete="off"></div>
+<div class="field"><label for="email">Email</label><input id="email" type="text" maxlength="200" autocomplete="off"></div>
+<div class="field"><label for="password">Password *</label><div class="row"><input id="password" required type="password" maxlength="2000" autocomplete="new-password"><button type="button" id="togglePassword">Show</button></div></div>
+<div class="field"><label for="notes">Notes (avoid storing highly sensitive recovery codes)</label><textarea id="notes" rows="3" maxlength="2000"></textarea></div>
+<div class="row"><button type="button" id="cancelModal">Cancel</button><button class="primary" type="submit">Save account</button></div>
+<div class="error" id="formError"></div></form></div></div>
+<script>
+(()=>{'use strict';
+const $=id=>document.getElementById(id);
+const enc=new TextEncoder(),dec=new TextDecoder();
+let entries=[],key=null,salt=null,iterations=600000,created=false,dirty=false,editing=null,lockTimer=null,lastActivity=Date.now(),timeoutMinutes=5;
+const supported=()=>!!(window.crypto&&crypto.subtle&&crypto.getRandomValues);
+function bytes(n){const b=new Uint8Array(n);crypto.getRandomValues(b);return b}
+function b64(b){let s='';for(const x of b)s+=String.fromCharCode(x);return btoa(s)}
+function un64(s){const x=atob(s),b=new Uint8Array(x.length);for(let i=0;i<x.length;i++)b[i]=x.charCodeAt(i);return b}
+async function derive(pass,s){const material=await crypto.subtle.importKey('raw',enc.encode(pass),'PBKDF2',false,['deriveKey']);return crypto.subtle.deriveKey({name:'PBKDF2',salt:s,iterations,hash:'SHA-256'},material,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])}
+function setError(t){$('lockError').textContent=t}
+function showLock(isCreate){$('lockScreen').classList.remove('hidden');$('appScreen').classList.add('hidden');$('lockTitle').textContent=isCreate?'Create your vault':'Unlock your vault';$('lockDesc').textContent=isCreate?'Choose a strong master password. It cannot be recovered if lost.':'Enter the master password for this encrypted vault.';$('confirmWrap').classList.toggle('hidden',!isCreate);$('unlockBtn').textContent=isCreate?'Create encrypted vault':'Unlock vault';$('master').value='';$('confirm').value='';setError('');}
+function showApp(){$('lockScreen').classList.add('hidden');$('appScreen').classList.remove('hidden');render();activity()}
+function payload(){return JSON.stringify({format:'KeyVault',version:1,createdAt:new Date().toISOString(),entries})}
+async function encryptVault(){const iv=bytes(12),plain=enc.encode(payload()),cipher=await crypto.subtle.encrypt({name:'AES-GCM',iv},key,plain);return JSON.stringify({format:'KEYVAULT',version:1,kdf:'PBKDF2-SHA256',iterations,salt:b64(salt),iv:b64(iv),ciphertext:b64(new Uint8Array(cipher))},null,2)}
+async function decryptVault(obj,pass){if(!obj||obj.format!=='KEYVAULT'||obj.version!==1||obj.kdf!=='PBKDF2-SHA256')throw Error('This is not a supported KeyVault file.');if(!Number.isInteger(obj.iterations)||obj.iterations<100000||obj.iterations>2000000)throw Error('Invalid encryption settings.');const s=un64(obj.salt),iv=un64(obj.iv),cipher=un64(obj.ciphertext);if(s.length!==16||iv.length!==12||cipher.length<16)throw Error('The vault file is damaged or invalid.');iterations=obj.iterations;const k=await derive(pass,s);const plain=await crypto.subtle.decrypt({name:'AES-GCM',iv},k,cipher);const data=JSON.parse(dec.decode(plain));if(data.format!=='KeyVault'||data.version!==1||!Array.isArray(data.entries))throw Error('Vault contents are invalid.');return {k,s,items:data.entries}}
+async function createVault(){if(!supported()){setError('This browser does not support the required Web Crypto API. Try an up-to-date browser.');return}const p=$('master').value;if(p.length<12){setError('Use a master password at least 12 characters long. A longer passphrase is better.');return}if(p!==$('confirm').value){setError('The master passwords do not match.');return}$('unlockBtn').disabled=true;try{salt=bytes(16);key=await derive(p,salt);entries=[];created=true;dirty=true;showApp();await saveVault()}catch(e){setError('Could not create vault: '+e.message)}finally{$('unlockBtn').disabled=false}}
+async function unlockVault(){if(!supported()){setError('Web Crypto is unavailable. Use a modern browser.');return}const p=$('master').value;if(!p){setError('Enter your master password.');return}$('unlockBtn').disabled=true;try{const obj=JSON.parse(await pendingFile.text());const result=await decryptVault(obj,p);key=result.k;salt=result.s;entries=result.items;created=false;dirty=false;showApp()}catch(e){setError(e.name==='OperationError'?'Incorrect master password or damaged vault.':e.message)}finally{$('unlockBtn').disabled=false}}
+let pendingFile=null;
+async function saveVault(){if(!key)return;const blob=new Blob([await encryptVault()],{type:'application/octet-stream'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='vault.kv';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);dirty=false}
+function render(){ $('count').textContent=entries.length;const q=$('search').value.toLowerCase();const list=entries.map((e,i)=>({...e,_i:i})).filter(e=>[e.service,e.username,e.email].join(' ').toLowerCase().includes(q));$('entries').innerHTML='';if(!list.length){$('entries').innerHTML='<div class="empty">'+(entries.length?'No matching accounts.':'<div style="font-size:32px">🔐</div><strong>Your vault is empty</strong><p>Add your first account to get started.</p>')+'</div>';return}for(const e of list){const d=document.createElement('div');d.className='entry';const icon=document.createElement('div');icon.className='entryicon';icon.textContent=(e.service||'?').slice(0,1).toUpperCase();const body=document.createElement('div');body.className='entrybody';const title=document.createElement('strong');title.textContent=e.service;const sub=document.createElement('small');sub.textContent=e.username||e.email||'No username';body.append(title,sub);const actions=document.createElement('div');actions.className='actions';const copy=document.createElement('button');copy.textContent='Copy';copy.title='Copy password';copy.addEventListener('click',()=>copyText(e.password));const edit=document.createElement('button');edit.textContent='Edit';edit.addEventListener('click',()=>openModal(e._i));const del=document.createElement('button');del.textContent='Delete';del.className='danger';del.addEventListener('click',()=>removeEntry(e._i));actions.append(copy,edit,del);d.append(icon,body,actions);$('entries').append(d)}}
+async function copyText(t){try{await navigator.clipboard.writeText(t);toast('Copied to clipboard. Clear it when finished.')}catch{toast('Clipboard access was blocked by this browser.')} }
+let toastTimer;function toast(t){let n=$('toast');if(!n){n=document.createElement('div');n.id='toast';n.style.cssText='position:fixed;bottom:20px;left:50%;transform:translateX(-50%);padding:11px 16px;background:#253b29;border:1px solid #648b67;border-radius:10px;z-index:9';document.body.append(n)}n.textContent=t;n.style.display='block';clearTimeout(toastTimer);toastTimer=setTimeout(()=>n.style.display='none',2200)}
+function openModal(i=null){editing=i;$('entryForm').reset();$('formError').textContent='';$('modalTitle').textContent=i===null?'Add account':'Edit account';if(i!==null){const e=entries[i];$('service').value=e.service;$('username').value=e.username||'';$('email').value=e.email||'';$('password').value=e.password;$('notes').value=e.notes||''}$('modalBack').classList.remove('hidden')}
+function closeModal(){$('modalBack').classList.add('hidden');$('password').type='password'}
+function removeEntry(i){if(!confirm('Delete this account from the current vault?'))return;entries.splice(i,1);dirty=true;render()}
+function activity(){lastActivity=Date.now();clearTimeout(lockTimer);lockTimer=setTimeout(()=>lockApp(),timeoutMinutes*60000)}
+function lockApp(){key=null;salt=null;entries=[];pendingFile=null;clearTimeout(lockTimer);showLock(false)}
+function generate(){let chars='';if($('upper').checked)chars+='ABCDEFGHIJKLMNOPQRSTUVWXYZ';if($('lower').checked)chars+='abcdefghijklmnopqrstuvwxyz';if($('numbers').checked)chars+='0123456789';if($('symbols').checked)chars+='!@#$%^&*()-_=+[]{}:,.?';if(!chars){$('generated').value='';return}const len=+$('length').value;let out='';const limit=256-Math.floor(256%chars.length);while(out.length<len){const r=bytes(Math.max(16,len));for(const v of r){if(v<limit&&out.length<len)out+=chars[v%chars.length]}}$('generated').value=out}
+$('unlockBtn').addEventListener('click',()=>created?createVault():unlockVault());
+$('loadBtn').addEventListener('click',()=>$('fileInput').click());$('switchVault').addEventListener('click',()=>$('fileInput').click());
+$('fileInput').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;pendingFile=f;created=false;showLock(false);$('master').focus();e.target.value=''});
+$('master').addEventListener('keydown',e=>{if(e.key==='Enter')$('unlockBtn').click()});
+$('addBtn').addEventListener('click',()=>openModal());$('cancelModal').addEventListener('click',closeModal);$('togglePassword').addEventListener('click',()=>{$('password').type=$('password').type==='password'?'text':'password';$('togglePassword').textContent=$('password').type==='password'?'Show':'Hide'});
+$('entryForm').addEventListener('submit',e=>{e.preventDefault();const item={service:$('service').value.trim(),username:$('username').value.trim(),email:$('email').value.trim(),password:$('password').value,notes:$('notes').value.trim()};if(!item.service||!item.password){$('formError').textContent='Service and password are required.';return}if(editing===null)entries.push(item);else entries[editing]=item;dirty=true;closeModal();render()});
+$('search').addEventListener('input',render);$('saveBtn').addEventListener('click',saveVault);$('lockBtn').addEventListener('click',()=>{if(dirty&&!confirm('You have unsaved changes. Lock anyway? Download the encrypted vault first to keep them.'))return;lockApp()});
+$('timeout').addEventListener('change',e=>{timeoutMinutes=+e.target.value;activity()});document.querySelectorAll('[data-view]').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('[data-view]').forEach(x=>x.classList.toggle('active',x===b));['accounts','generator','security'].forEach(v=>$(v+'View').classList.toggle('hidden',v!==b.dataset.view));if(b.dataset.view==='generator')generate()}));
+$('length').addEventListener('input',e=>{$('lengthVal').textContent=e.target.value});$('generateBtn').addEventListener('click',generate);$('copyGenerated').addEventListener('click',()=>{if($('generated').value)copyText($('generated').value)});['upper','lower','numbers','symbols'].forEach(id=>$(id).addEventListener('change',generate));
+['click','keydown','mousemove','touchstart'].forEach(ev=>document.addEventListener(ev,()=>{if(key)activity()},{passive:true}));
+if(!supported())setError('Web Crypto is not available in this browser. Use a modern browser on HTTPS or localhost.');
+showLock(true);
+})();
+</script>
+</body></html>
