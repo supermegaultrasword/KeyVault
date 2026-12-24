@@ -1,0 +1,7 @@
+# Never commit personal vaults or secrets
+*.kv
+*.vault
+*.passwords
+.env
+.DS_Store
+Thumbs.db
